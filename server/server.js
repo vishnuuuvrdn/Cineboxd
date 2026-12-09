@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 const dns = require("dns/promises")
 dns.setServers(["1.1.1.1", "8.8.8.8"])
+const helmet = require('helmet');
 
 const movieRoutes = require("./routes/movieRoutes");
 const authRoutes = require("./routes/authRoutes");
@@ -18,6 +19,7 @@ app.use(
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(helmet());
 
 app.get("/", (req, res) => res.send("API running"));
 app.use("/api/movies", movieRoutes);
