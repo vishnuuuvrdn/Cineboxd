@@ -1,6 +1,6 @@
+import { useEffect, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 import Navbar from "../components/Navbar";
 import MovieCard from "../components/MovieCard";
 import PageState from "../components/PageState";
@@ -16,13 +16,17 @@ function Home() {
   const isTablet = useIsMobile(1024);
   const { toast, showToast } = useToast();
   const { user } = useAuth();
-  const searchQuery = searchParams.get("search") || "";
+
+  const searchQuery = (searchParams.get("search") || "").trim();
 
   useEffect(() => {
     if (searchParams.get("welcome") === "1") {
       showToast(`Welcome to Cineboxd, ${user?.name || ""}! 🎬`);
-      setSearchParams({});
+      const next = new URLSearchParams(searchParams);
+      next.delete("welcome");
+      setSearchParams(next, { replace: true });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -31,13 +35,16 @@ function Home() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const movies = data?.data ?? [];
+  const movies = useMemo(
+    () => [...new Map((data ?? []).map((m) => [m.id, m])).values()],
+    [data]
+  );
+
   const gridCols = isMobile ? 2 : isTablet ? 4 : 5;
-  const handleSearch = (q) => setSearchParams(q ? { search: q } : {});
 
   return (
     <div className="bg-[#14181c] min-h-screen pt-12">
-      <Navbar onSearch={handleSearch} />
+      <Navbar />
 
       {toast && (
         <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-[#242c35] text-white px-6 py-3 rounded-sm border border-[#445566] font-semibold z-50 shadow-[0_8px_24px_rgba(0,0,0,0.5)] text-sm">
@@ -48,7 +55,9 @@ function Home() {
       <div className="max-w-287.5 mx-auto px-4 sm:px-6 py-5">
         <header className="text-center py-8 sm:py-10">
           <h1 className="text-[#99aabb] uppercase text-xs sm:text-sm tracking-[2px] font-semibold">
-            Discover what's worth watching
+            {searchQuery
+              ? `Results for "${searchQuery}"`
+              : "Discover what's worth watching"}
           </h1>
         </header>
 
@@ -62,9 +71,7 @@ function Home() {
         {!isLoading && !error && movies.length > 0 && (
           <div
             className="grid gap-4 sm:gap-6"
-            style={{
-              gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
-            }}
+            style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
           >
             {movies.map((movie) => (
               <MovieCard

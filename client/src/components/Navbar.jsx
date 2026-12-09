@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import useIsMobile from "../hooks/useIsMobile";
 import { useAuth } from "../context/AuthContext";
@@ -11,9 +11,12 @@ const NAV_LINKS = [
   { label: "Register", path: "/register", auth: false },
 ];
 
-function Navbar({ onSearch }) {
+function Navbar() {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+  const [searchParams] = useSearchParams();
+  const urlQuery = searchParams.get("search") || "";
+
+  const [query, setQuery] = useState(urlQuery);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const isFirstRender = useRef(true);
@@ -25,11 +28,16 @@ function Navbar({ onSearch }) {
       isFirstRender.current = false;
       return;
     }
-    const delay = setTimeout(() => {
-      if (window.location.pathname !== "/") navigate(`/?search=${query}`);
-      else if (onSearch) onSearch(query);
+    const value = query.trim();
+    if (value === urlQuery) return;
+
+    const timer = setTimeout(() => {
+      navigate(value ? `/?search=${encodeURIComponent(value)}` : "/", {
+        replace: true,
+      });
     }, 400);
-    return () => clearTimeout(delay);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
   useEffect(() => {
@@ -132,9 +140,8 @@ function Navbar({ onSearch }) {
             >
               <span className="block w-4 h-[1.5px] bg-[#99aabb] rounded" />
               <span
-                className={`block h-[1.5px] bg-[#99aabb] rounded transition-all duration-300 ${
-                  menuOpen ? "w-4" : "w-3"
-                }`}
+                className={`block h-[1.5px] bg-[#99aabb] rounded transition-all duration-300 ${menuOpen ? "w-4" : "w-3"
+                  }`}
               />
               <span className="block w-4 h-[1.5px] bg-[#99aabb] rounded" />
             </button>
